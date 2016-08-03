@@ -243,7 +243,31 @@ An allocator which constructs **Prefix** and/or **Suffix** objects around alloca
 Template Parameters:  
 > `class Allocator` - The underlying allocator type.  
 > `class Prefix` - The type of object to construct before each allocation.  
-> `class Suffix` - The type of object to construct after each allocation.  
+> `class Suffix` - The type of object to construct after each allocation.  Default: `void`.  
+
+---
+		Epic::GuardMode Mode = Epic::GuardMode::After,
+		class DebugResponsePolicy = Epic::GuardResponseCErr,
+		class ReleaseResponsePolicy = Epic::GuardResponseIgnore,
+		size_t Pattern = Epic::DefaultGuardPattern::value>
+	using CorruptionGuardedAllocator
+
+### CorruptionGuardedAllocator\<class, GuardMode, class, class, size_t\>
+An alias for an `AffixAllocator`.  The **Prefix** and/or **Suffix** are set to `PatternGuard` objects, which write a special **Pattern** value around other allocated blocks.  When the blocks are freed, the current value is compared to this pattern.  If they don't match, the memory has been corrupted.  The **DebugResponsePolicy** and **ReleaseResponsePolicy** policies determine the course of action to take when corruption is detected in Debug or Release mode (respectively).
+ 
+Template Parameters:  
+> `class Allocator` - The underlying allocator type.  
+> `GuardMode Mode` - An enumerable value determining where to place guards \[Values: `Before`, `After`, `Both`\].  Default: `After`.  
+> `class DebugResponsePolicy` - Policy class determining the Debug mode corruption response.  Default: `GuardResponseCErr`.  
+> `class ReleaseResponsePolicy` - Policy class determining the Release mode corruption response.  Default: `GuardResponseIgnore`.  
+> `size_t Pattern' - The pattern of bytes to write into the affixes.  Default: `0xDEADC0DE`.  
+
+Available Response Policies:
+> `GuardResponseIgnore` - No corruption test is performed.  
+> `GuardResponseCOut` - When corruption is detected, output a message to the `std::cout` stream.  
+> `GuardResponseCErr` - When corruption is detected, output a message to the `std::cerr` stream.   
+> `GuardResponseAssert` - When corruption is detected, an assertion will fail.  
+> `GuardResponseThrow` - When corruption is detected, a `MemoryCorruptedException` is thrown.  
 
 ---
 
