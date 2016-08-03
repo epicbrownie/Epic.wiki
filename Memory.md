@@ -260,7 +260,7 @@ Template Parameters:
 > `GuardMode Mode` - An enumerable value determining where to place guards \[Values: `Before`, `After`, `Both`\].  Default: `After`.  
 > `class DebugResponsePolicy` - Policy class determining the Debug mode corruption response.  Default: `GuardResponseCErr`.  
 > `class ReleaseResponsePolicy` - Policy class determining the Release mode corruption response.  Default: `GuardResponseIgnore`.  
-> `size_t Pattern' - The pattern of bytes to write into the affixes.  Default: `0xDEADC0DE`.  
+> `size_t Pattern` - The pattern of bytes to write into the affixes.  Default: `0xDEADC0DE`.  
 
 Available Response Policies:
 > `GuardResponseIgnore` - No corruption test is performed.  
