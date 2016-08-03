@@ -2,40 +2,252 @@
 Classes and functions that assist with memory allocation, memory management, lifetime management, and factory utilities.
 
 # Allocation
-This system is heavily influenced by Andrei Alexandrescu's 'CppCon 2015' lecture entitled '"std::allocator Is to Allocation what std::vector Is to Vexation"'.  It can be seen on YouTube here: [https://www.youtube.com/watch?v=LIb3L4vKZ7U](https://www.youtube.com/watch?v=LIb3L4vKZ7U)
-
-## Allocators
-Due in part to their composability, several categories of allocators exist.  Some allocators simply allocate and manage raw memory (**Simple Allocators**); some delegate requests to other allocators based on some criteria (**Behavioral Allocators**); and some are like a combination of the other two (**Complex Allocators**).
+This system is heavily influenced by Andrei Alexandrescu's *CppCon 2015* lecture entitled *"std::allocator Is to Allocation what std::vector Is to Vexation"*.  It can be seen on YouTube here: [https://www.youtube.com/watch?v=LIb3L4vKZ7U](https://www.youtube.com/watch?v=LIb3L4vKZ7U)
 
 ### MemoryBlock
-Rather than passing around `void` pointers, allocators within the system accept
-and return `MemoryBlock` objects.  These structs contain the following member variables:
-> * `Ptr` - a pointer to an allocated block of a memory
-> * `Size` - the size of the allocated block
+Rather than passing around `void` pointers, allocators within the system accept and return `MemoryBlock` objects.  These structs contain a pointer to an allocated memory block and the available size of the block.
 
 Additionally, `MemoryBlock` objects are "less" and "equal" comparable and are convertible 
 to `bool` for validity testing.
 
-### Simple Allocators
-  1. `NullAllocator` - Accepts and ignores allocation requests.
-  2. `Mallocator` - Allocates memory using `std::malloc`.
-  3. `AlignedMallocator` - Allocates aligned memory using platform-specific implementations (currently only **Win32**).
-  4. `NedAllocator` - Allocates memory using `nedmalloc`.
-  5. `AlignedNedAllocator` - Allocates aligned memory using nedmalloc.
-  6. `StackAllocator` - Allocates memory using preallocated stack space.
-  7. `AlignedStackAllocator` - Allocates aligned memory using preallocated stack space.
+### Support Overview
+| Allocator             | Allocate | Reallocate | Deallocate | AllocateAll | DeallocateAll |
+| --------------------- |:--------:|:----------:|:----------:|:-----------:|:-------------:|
+| NullAllocator         | A/U      | A/U        | A/U        | A/U         | Y             |
+| Mallocator            | U        | U          | U          | -           | N             |
+| AlignedMallocator     | A/U      | A/U        | A/U        | -           | N             |
+| NedAllocator          | U        | U          | U          | -           | N             |
+| AlignedNedAllocator   | A/U      | A/U        | A/U        | -           | N             |
+| StackAllocator        | U        | -          | U          | U           | Y             |
+| AlignedStackAllocator | A/U      | -          | A/U        | A/U         | Y             |
+| FreelistAllocator     | A/U      | -          | A/U        | -           | Y             |
+   \* **A** = Support for aligned requests  
+   \* **U** = Support for unaligned requests
+  
+  
+## Simple Allocators
 
-### Behavioral Allocators
-  1. `AlignmentAllocator<A, U>` - Passes aligned allocation requests to **A** and unaligned to **B**.
-  2. `FallbackAllocator<P, F>` - Requests are sent to **P**; **F** is tried upon failure.
-  3. `SegregatorAllocator<T, S, L>` - Requests are sent to **S** if their size is less than T; and **L** otherwise.
+### `NullAllocator`
+Accepts and ignores allocation requests.
 
-### Complex Allocators
-  1. `FreelistAllocator` - *In development*
-  2. `AffixAllocator` - *In development*
-  3. `BitmappedBlockAllocator` - *In development*
-  4. `CascadingAllocator` - *In development*
-  5. `Bucketizer` - *In development*
+---
+
+### `Mallocator`
+Allocates memory using `std::malloc`.
+
+---
+
+### `AlignedMallocator`
+Allocates aligned memory using platform-specific implementations.  
+*Only __Win32__ is currently supported.*
+
+---
+
+### `NedAllocator`
+Allocates memory using [nedmalloc](http://www.nedprod.com/programs/portable/nedmalloc/).
+
+---
+
+### `AlignedNedAllocator`
+Allocates aligned memory using [nedmalloc](http://www.nedprod.com/programs/portable/nedmalloc/).
+
+---
+
+### `StackAllocator<size_t, size_t>`
+Allocates memory using preallocated stack space.  
+
+Template Parameters:  
+> `size_t Bytes` - The amount of stack memory this allocator will preallocate and manage (in bytes).  
+> `size_t Alignment` - The alignment of all allocations.  Default: `alignof(std::max_align_t)`.
+
+---
+
+### `AlignedStackAllocator<size_t, size_t>`
+Allocates aligned memory using preallocated stack space.
+
+Template Parameters:  
+> `size_t Bytes` - The amount of stack memory this allocator will preallocate and manage (in bytes).  
+> `size_t Alignment` - The alignment of all allocations.  Default: `alignof(std::max_align_t)`.  
+
+---
+
+## Behavioral Allocators
+
+### `AlignmentAllocator<class, class>`
+Passes aligned allocation requests to the allocator **AlignedAllocator** and unaligned requests to allocator **UnalignedAllocator**.
+
+Template Parameters:  
+> `class AlignedAllocator` - The allocator type to use for aligned allocations.  
+> `class UnalignedAllocator` - The allocator type to use for unaligned allocations.  
+
+---
+
+### `FallbackAllocator<class, class>`
+All allocation requests are sent to **PrimaryAllocator**.  If the primary allocator fails to handle the request, it is sent to the **FallbackAllocator**.
+
+Template Parameters:  
+> `class PrimaryAllocator` - The primary allocator type.  
+> `class FallbackAllocator` - The fallback allocator type.  
+
+---
+
+### `SegregatorAllocator<size_t, class, class>`
+Allocation requests that are *less than* **Threshold** bytes are sent to the **SmallAllocator**.  Requests that are *greater than or equal to* **Threshold** bytes are sent to the **LargeAllocator**.
+
+Template Parameters:  
+> `size_t ThresholdBytes` - The threshold (in bytes).  
+> `class SmallAllocator` - The small allocator type.  
+> `class LargeAllocator` - The large allocator type.  
+
+---
+
+### `LinearSegregatorAllocator<class...>`
+This is a TMP that expands into a chain of `SegregatorAllocator` types.  The allocators are arranged in a *linear formation*.  Because C++ does not allow type and non-type template parameters to be mixed into the same parameter pack, the `SegregatorAllocator` threshold parameters must be wrapped into `std::integral_constant<size_t>` objects.
+
+The usage methods below assume the following:
+```cpp
+// Normally, these would be complex allocators
+using AllocA = Epic::NullAllocator;
+using AllocB = Epic::NullAllocator;
+using AllocC = Epic::NullAllocator;
+using AllocD = Epic::NullAllocator;
+using AllocE = Epic::NullAllocator;
+using AllocF = Epic::NullAllocator;
+
+// Allocator1 is what a manually written chain would look like.
+using Allocator1 = Epic::SegregatorAllocator<
+			32, AllocA, Epic::SegregatorAllocator<
+			64, AllocB, Epic::SegregatorAllocator<
+			128, AllocC, Epic::SegregatorAllocator<
+			256, AllocD, Epic::SegregatorAllocator<
+			512, AllocE,
+			AllocF>>>>>;
+```
+
+Usage Method #1:  
+```cpp
+// Alias for clarity
+template<size_t T, class A> 
+using Bucket = Epic::SegregatorBucket<T, A>;
+
+// Allocator2 will expand into a type that is equivalent to Allocator1
+using Allocator2 = Epic::LinearSegregatorAllocator<
+			Bucket<32,  AllocA>,	// Allocations less than 32 bytes will use AllocA
+			Bucket<64,  AllocB>,	// Allocations between [32..63] bytes will use AllocB
+			Bucket<128, AllocC>,	// Allocations between [64..127] bytes will use AllocC
+			Bucket<256, AllocD>,	// Allocations between [128..255] bytes will use AllocD
+			Bucket<512, AllocE>,	// Allocations between [256..511] bytes will use AllocE
+			AllocF>;				// Allocations greater than 511 bytes will use AllocF
+
+// std::is_same<Allocator1, Allocator2>::value - Result: true
+```
+
+Usage Method #2:
+```cpp
+// Alias for clarity
+template<size_t N> 
+using Thr = std::integral_constant<size_t, N>;
+
+// Allocator3 will expand into a type that is equivalent to Allocator1
+using Allocator3 = Epic::LinearSegregatorAllocator<
+			Thr<32>,  AllocA,	// Allocations less than 32 bytes will use AllocA
+			Thr<64>,  AllocB,	// Allocations between [32..63] bytes will use AllocB
+			Thr<128>, AllocC,	// Allocations between [64..127] bytes will use AllocC
+			Thr<256>, AllocD,	// Allocations between [128..255] bytes will use AllocD
+			Thr<512>, AllocE,	// Allocations between [256..511] bytes will use AllocE
+			AllocF>;				// Allocations greater than 511 bytes will use AllocF
+
+// std::is_same<Allocator1, Allocator3>::value - Result: true
+```
+
+---
+
+### `BinarySegregatorAllocator<class...>`
+This is a TMP that expands into a chain of `SegregatorAllocator` types.  The allocators are arranged in a *binary tree formation*.  Because C++ does not allow type and non-type template parameters to be mixed into the same parameter pack, the `SegregatorAllocator` threshold parameters must be wrapped into `std::integral_constant<size_t>` objects.
+
+The usage methods below assume the following:
+```cpp
+// Normally, these would be complex allocators
+using AllocA = Epic::NullAllocator;
+using AllocB = Epic::NullAllocator;
+using AllocC = Epic::NullAllocator;
+using AllocD = Epic::NullAllocator;
+using AllocE = Epic::NullAllocator;
+using AllocF = Epic::NullAllocator;
+
+// Allocator1 is what a manually written chain would look like.
+// Figuring out the correct ordering and nesting can get confusing.
+using Allocator1 = Epic::SegregatorAllocator<
+			128, 
+			Epic::SegregatorAllocator<
+				64, 
+				Epic::SegregatorAllocator<32, AllocA, AllocB>, 
+				AllocC>, 
+			Epic::SegregatorAllocator<256, AllocD, AllocE>>;
+```
+
+Usage Method #1:  
+```cpp
+// Alias for clarity
+template<size_t T, class A> 
+using Bucket = Epic::SegregatorBucket<T, A>;
+
+// Allocator2 will expand into a type that is equivalent to Allocator1
+using Allocator2 = Epic::BinarySegregatorAllocator<
+			Bucket<32,  AllocA>,	// Allocations less than 32 bytes will use AllocA
+			Bucket<64,  AllocB>,	// Allocations between [32..63] bytes will use AllocB
+			Bucket<128, AllocC>,	// Allocations between [64..127] bytes will use AllocC
+			Bucket<256, AllocD>,	// Allocations between [128..255] bytes will use AllocD
+			Bucket<512, AllocE>,	// Allocations between [256..511] bytes will use AllocE
+			AllocF>;				// Allocations greater than 511 bytes will use AllocF
+
+// std::is_same<Allocator1, Allocator2>::value - Result: true
+```
+
+Usage Method #2:
+```cpp
+// Alias for clarity
+template<size_t N> 
+using Thr = std::integral_constant<size_t, N>;
+
+// Allocator3 will expand into a type that is equivalent to Allocator1
+using Allocator3 = Epic::BinarySegregatorAllocator<
+			Thr<32>,  AllocA,	// Allocations less than 32 bytes will use AllocA
+			Thr<64>,  AllocB,	// Allocations between [32..63] bytes will use AllocB
+			Thr<128>, AllocC,	// Allocations between [64..127] bytes will use AllocC
+			Thr<256>, AllocD,	// Allocations between [128..255] bytes will use AllocD
+			Thr<512>, AllocE,	// Allocations between [256..511] bytes will use AllocE
+			AllocF>;				// Allocations greater than 511 bytes will use AllocF
+
+// std::is_same<Allocator1, Allocator3>::value - Result: true
+```
+
+---
+
+## Complex Allocators
+			
+### `FreelistAllocator<class, size_t, size_t, size_t, size_t, size_t, size_t>`
+Uses the backing **Allocator** to preallocate memory blocks in batches.  Each batch is broken into individual blocks the size of **MaxAllocationSize** and added to a freelist.  This freelist is embedded within the free blocks to eliminate memory overhead costs.  Although allocating from the freelist is generally very quick, two significant drawbacks are present: 1) memory is never actually reclaimed, only pushed back onto the freelist, and 2) The freelist is maintained through a linked list, which results in very poor cache coherency.
+
+Template Parameters:  
+> `class Allocator` - The backing allocator type.  
+> `size_t BatchSize` - The number of free blocks that will be allocated with each batch.  
+> `size_t BatchLimit` - The maximum number of batches this freelist will allocate from the backing allocator.  
+> `size_t MaxAllocationSize` - The maximum size to allocate.  
+> `size_t MinAllocationSize` - The minimum size to allocate.  Default: `0`.  
+> `size_t PreallocateBatches` - The number of batches to preallocate.  Default: `1`.  
+> `size_t DefaultAlignment` - The default alignment of allocations.  Default: `alignof(std::max_align_t)`.  
+
+---
+
+### In Development
+
+1. `AffixAllocator` - An allocator which inserts objects at the beginning and/or end of allocations.
+2. `CascadingAllocator` - A lazily-grown chain of allocators.
+3. `Bucketizer` - Similar to a `LinearSegregatorAllocator`, but the threshold values are auto-set.
+4. `BitmappedBlockAllocator` - A basic heap-like allocator.
+
+---
 
 ## STL Containers/Allocators
 
