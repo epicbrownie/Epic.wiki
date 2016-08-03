@@ -25,35 +25,35 @@ to `bool` for validity testing.
    \* **U** = Support for unaligned requests
   
   
-## Simple Allocators
-
-### `NullAllocator`
+## Allocators
+  
+### NullAllocator
 Accepts and ignores allocation requests.
 
 ---
 
-### `Mallocator`
+### Mallocator
 Allocates memory using `std::malloc`.
 
 ---
 
-### `AlignedMallocator`
+### AlignedMallocator
 Allocates aligned memory using platform-specific implementations.  
 *Only __Win32__ is currently supported.*
 
 ---
 
-### `NedAllocator`
+### NedAllocator
 Allocates memory using [nedmalloc](http://www.nedprod.com/programs/portable/nedmalloc/).
 
 ---
 
-### `AlignedNedAllocator`
+### AlignedNedAllocator
 Allocates aligned memory using [nedmalloc](http://www.nedprod.com/programs/portable/nedmalloc/).
 
 ---
 
-### `StackAllocator<size_t, size_t>`
+### StackAllocator\<size_t, size_t\>
 Allocates memory using preallocated stack space.  
 
 Template Parameters:  
@@ -62,7 +62,7 @@ Template Parameters:
 
 ---
 
-### `AlignedStackAllocator<size_t, size_t>`
+### AlignedStackAllocator\<size_t, size_t\>
 Allocates aligned memory using preallocated stack space.
 
 Template Parameters:  
@@ -71,9 +71,7 @@ Template Parameters:
 
 ---
 
-## Behavioral Allocators
-
-### `AlignmentAllocator<class, class>`
+### AlignmentAllocator\<class, class\>
 Passes aligned allocation requests to the allocator **AlignedAllocator** and unaligned requests to allocator **UnalignedAllocator**.
 
 Template Parameters:  
@@ -82,7 +80,7 @@ Template Parameters:
 
 ---
 
-### `FallbackAllocator<class, class>`
+### FallbackAllocator\<class, class\>
 All allocation requests are sent to **PrimaryAllocator**.  If the primary allocator fails to handle the request, it is sent to the **FallbackAllocator**.
 
 Template Parameters:  
@@ -91,7 +89,7 @@ Template Parameters:
 
 ---
 
-### `SegregatorAllocator<size_t, class, class>`
+### SegregatorAllocator\<size_t, class, class\>
 Allocation requests that are *less than* **Threshold** bytes are sent to the **SmallAllocator**.  Requests that are *greater than or equal to* **Threshold** bytes are sent to the **LargeAllocator**.
 
 Template Parameters:  
@@ -101,7 +99,7 @@ Template Parameters:
 
 ---
 
-### `LinearSegregatorAllocator<class...>`
+### LinearSegregatorAllocator\<typename...\>
 This is a TMP that expands into a chain of `SegregatorAllocator` types.  The allocators are arranged in a *linear formation*.  Because C++ does not allow type and non-type template parameters to be mixed into the same parameter pack, the `SegregatorAllocator` threshold parameters must be wrapped into `std::integral_constant<size_t>` objects.
 
 The usage methods below assume the following:
@@ -162,7 +160,7 @@ using Allocator3 = Epic::LinearSegregatorAllocator<
 
 ---
 
-### `BinarySegregatorAllocator<class...>`
+### BinarySegregatorAllocator\<typename...\>
 This is a TMP that expands into a chain of `SegregatorAllocator` types.  The allocators are arranged in a *binary tree formation*.  Because C++ does not allow type and non-type template parameters to be mixed into the same parameter pack, the `SegregatorAllocator` threshold parameters must be wrapped into `std::integral_constant<size_t>` objects.
 
 The usage methods below assume the following:
@@ -223,10 +221,8 @@ using Allocator3 = Epic::BinarySegregatorAllocator<
 ```
 
 ---
-
-## Complex Allocators
 			
-### `FreelistAllocator<class, size_t, size_t, size_t, size_t, size_t, size_t>`
+### FreelistAllocator\<class, size_t, size_t, size_t, size_t, size_t, size_t\>
 Uses the backing **Allocator** to preallocate memory blocks in batches.  Each batch is broken into individual blocks the size of **MaxAllocationSize** and added to a freelist.  This freelist is embedded within the free blocks to eliminate memory overhead costs.  Although allocating from the freelist is generally very quick, two significant drawbacks are present: 1) memory is never actually reclaimed, only pushed back onto the freelist, and 2) The freelist is maintained through a linked list, which results in very poor cache coherency.
 
 Template Parameters:  
@@ -242,10 +238,10 @@ Template Parameters:
 
 ### In Development
 
-1. `AffixAllocator` - An allocator which inserts objects at the beginning and/or end of allocations.
-2. `CascadingAllocator` - A lazily-grown chain of allocators.
-3. `Bucketizer` - Similar to a `LinearSegregatorAllocator`, but the threshold values are auto-set.
-4. `BitmappedBlockAllocator` - A basic heap-like allocator.
+1. AffixAllocator - An allocator which inserts objects at the beginning and/or end of allocations.
+2. CascadingAllocator - A lazily-grown chain of allocators.
+3. Bucketizer - Similar to a `LinearSegregatorAllocator`, but the threshold values are auto-set.
+4. BitmappedBlockAllocator - A basic heap-like allocator.
 
 ---
 
