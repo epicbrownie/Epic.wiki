@@ -21,6 +21,7 @@ to `bool` for validity testing.
 | StackAllocator        | U        | -          | U          | U           | Y             |
 | AlignedStackAllocator | A/U      | -          | A/U        | A/U         | Y             |
 | FreelistAllocator     | A/U      | -          | A/U        | -           | Y             |
+| AffixAllocator        | U        | U          | U          | -           | N             |
    \* **A** = Support for aligned requests  
    \* **U** = Support for unaligned requests
   
@@ -236,12 +237,21 @@ Template Parameters:
 
 ---
 
+### AffixAllocator\<class, class, class\>
+An allocator which constructs **Prefix** and/or **Suffix** objects around allocation requests.  Setting either type to `void` will disable that affix.  Although this allocator cannot perform arbitrarily aligned allocations, it *will* respect the default alignment of the underlying allocator.  Affixes are especially useful for corruption detection and storing per-allocation statistics.
+
+Template Parameters:  
+> `class Allocator` - The underlying allocator type.  
+> `class Prefix` - The type of object to construct before each allocation.  
+> `class Suffix` - The type of object to construct after each allocation.  
+
+---
+
 ### In Development
 
-1. AffixAllocator - An allocator which inserts objects at the beginning and/or end of allocations.
-2. CascadingAllocator - A lazily-grown chain of allocators.
-3. Bucketizer - Similar to a `LinearSegregatorAllocator`, but the threshold values are auto-set.
-4. BitmappedBlockAllocator - A basic heap-like allocator.
+1. CascadingAllocator - A lazily-grown chain of allocators.
+2. Bucketizer - Similar to a `LinearSegregatorAllocator`, but the threshold values are auto-set.
+3. BitmappedBlockAllocator - A basic heap-like allocator.
 
 ---
 
