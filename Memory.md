@@ -5,10 +5,9 @@ Classes and functions that assist with memory allocation, memory management, lif
 This system is heavily influenced by Andrei Alexandrescu's *CppCon 2015* lecture entitled *"std::allocator Is to Allocation what std::vector Is to Vexation"*.  It can be seen on YouTube here: [https://www.youtube.com/watch?v=LIb3L4vKZ7U](https://www.youtube.com/watch?v=LIb3L4vKZ7U)
 
 ### MemoryBlock
-Rather than passing around `void` pointers, allocators within the system accept and return `MemoryBlock` objects.  These structs contain a pointer to an allocated memory block and the available size of the block.
+Rather than passing around `void` pointers, allocators within the system accept and return `MemoryBlock` objects.  These structs contain a pointer to an allocated memory block and the available size of the block.  Although many of the allocators that follow are able to deallocate by pointer alone, it should never be assumed that this is always the case.  The `Freelist`, for example, requires both the pointer and the size to correctly deallocate previously aligned allocations.
 
-Additionally, `MemoryBlock` objects are "less" and "equal" comparable and are convertible 
-to `bool` for validity testing.
+`MemoryBlock` objects are "less" and "equal" comparable to one another and are `bool`-convertible for validity testing.  For brevity, the system uses the `Blk` alias to refer to `MemoryBlock` objects.
 
 ### Support Overview
 | Allocator             | Allocate | Reallocate | Deallocate | AllocateAll | DeallocateAll |
