@@ -22,6 +22,7 @@ to `bool` for validity testing.
 | AlignedStackAllocator | A/U      | -          | A/U        | A/U         | Y             |
 | FreelistAllocator     | A/U      | -          | A/U        | -           | Y             |
 | AffixAllocator        | U        | U          | U          | -           | N             |
+| CascadingAllocator    | A/U      | A/U        | A/U        | -           | Y             |
    \* **A** = Support for aligned requests  
    \* **U** = Support for unaligned requests
   
@@ -271,11 +272,48 @@ Available Response Policies:
 
 ---
 
+### CascadingAllocator\<class, class\>
+A lazily-grown chain of **TemplateAllocator**s.  When an allocation is requested, the chain is searched for an allocator that can handle it.  If no allocator in the chain can provide the allocation, a new **TemplateAllocator** is constructed and added to the chain.  If a **NodeAllocator** is provided, it will be used to allocate and store the new **TemplateAllocator** objects.  If the type of **NodeAllocator** is void, new **TemplateAllocator** objects will be allocated and managed by the **TemplateAllocator** objects themselves.  
+  
+The primary advantages of providing a **NodeAllocator** are:  
+ 1. The chained allocators can all be located close to each other, which greatly improves cache coherency.
+ 2. Restrictions on the **TemplateAllocator** are reduced:
+   * **TemplateAllocators** are not required to be move-constructible
+   * **TemplateAllocators** are not required to service both the desired allocation sizes and the node sizes
+  
+The primary advantages of NOT providing a **NodeAllocator** are:  
+ 1. A simpler system; only one allocator has to be specified rather than two.  
+ 2. Lower potential memory overhead  
+  
+The following examples will be improved when a couple more allocator types are available.
+  
+Usage Method #1 (with **NodeAllocator**):  
+```cpp
+using AllocatorTemplate = CorruptionGuardedAllocator<StackAllocator<1024>>;
+
+using NodeSize = CascadingAllocatorNodeSize<AllocatorTemplate>;
+using NodeAllocator = FreelistAllocator<NedAllocator, 8, 4, NodeSize::value>;
+
+using MyAllocator = CascadingAllocator<AllocatorTemplate, NodeAllocator>;
+
+MyAllocator allocator;
+allocator.Allocate(128);
+```
+  
+Usage Method #2 (without **NodeAllocator**):  
+```cpp
+using MyAllocator = CascadingAllocator<CorruptionGuardedAllocator<Heap<2048>>>;
+
+MyAllocator allocator;
+allocator.Allocate(128);
+```
+
+---
+
 ### In Development
 
-1. CascadingAllocator - A lazily-grown chain of allocators.
-2. Bucketizer - Similar to a `LinearSegregatorAllocator`, but the threshold values are auto-set.
-3. BitmappedBlockAllocator - A basic heap-like allocator.
+1. Bucketizer - Similar to a `LinearSegregatorAllocator`, but the threshold values are auto-set.
+2. BitmappedBlockAllocator - A basic heap-like allocator.
 
 ---
 
