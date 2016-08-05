@@ -17,13 +17,18 @@ Rather than passing around `void` pointers, allocators within the system accept 
 | AlignedMallocator     | A/U      | A/U        | A/U        | -           | N             |
 | NedAllocator          | U        | U          | U          | -           | N             |
 | AlignedNedAllocator   | A/U      | A/U        | A/U        | -           | N             |
-| StackAllocator        | U        | -          | U          | U           | Y             |
-| AlignedStackAllocator | A/U      | -          | A/U        | A/U         | Y             |
+| StackAllocator        | U*       | -          | U          | U*          | Y             |
+| AlignedStackAllocator | A/U      | -          | -          | A/U         | Y             |
 | FreelistAllocator     | A/U      | -          | A/U        | -           | Y             |
-| AffixAllocator        | U        | U          | U          | -           | N             |
+| HeapAllocator         |          |            |            |             |               |
+| StaticHeapAllocator   | U*       | -          | -          | U*          | Y             |
+| BuddyHeapAllocator    |          |            |            |             |               |
+| AffixAllocator        | U*       | U*         | U          | -           | N             |
 | CascadingAllocator    | A/U      | A/U        | A/U        | -           | Y             |
-   \* **A** = Support for aligned requests  
-   \* **U** = Support for unaligned requests
+
+   \* **A** = Support for (arbitrarily) aligned allocations  
+   \* **U** = Support for unaligned allocations  
+   \* __U*__ = Unaligned allocations have a uniform, configurable alignment
   
   
 ## Allocators
