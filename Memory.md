@@ -20,7 +20,8 @@ Rather than passing around `void` pointers, allocators within the system accept 
 | StackAllocator        | U*       | -          | U          | U*          | Y             |
 | AlignedStackAllocator | A/U      | -          | -          | A/U         | Y             |
 | FreelistAllocator     | A/U      | -          | A/U        | -           | Y             |
-| HeapAllocator         |          |            |            |             |               |
+| HeapAllocator         | U*       | U*         | U          | -           | Y             |
+| StrictHeapAllocator   | U*       | U*         | U          | -           | Y             |
 | StaticHeapAllocator   | U*       | -          | -          | U*          | Y             |
 | BuddyHeapAllocator    |          |            |            |             |               |
 | AffixAllocator        | U*       | U*         | U          | -           | N             |
@@ -228,17 +229,14 @@ using Allocator3 = Epic::BinarySegregatorAllocator<
 
 ---
 			
-### FreelistAllocator\<class, size_t, size_t, size_t, size_t, size_t, size_t\>
+### FreelistAllocator\<class, size_t, size_t, size_t\>
 Uses the backing **Allocator** to preallocate memory blocks in batches.  Each batch is broken into individual blocks the size of **MaxAllocationSize** and added to a freelist.  This freelist is embedded within the free blocks to eliminate memory overhead costs.  Although allocating from the freelist is generally very quick, two significant drawbacks are present: 1) memory is never actually reclaimed, only pushed back onto the freelist, and 2) The freelist is maintained through a linked list, which results in very poor cache coherency.
 
 Template Parameters:  
 > `class Allocator` - The backing allocator type.  
 > `size_t BatchSize` - The number of free blocks that will be allocated with each batch.  
-> `size_t BatchLimit` - The maximum number of batches this freelist will allocate from the backing allocator.  
 > `size_t MaxAllocationSize` - The maximum size to allocate.  
 > `size_t MinAllocationSize` - The minimum size to allocate.  Default: `0`.  
-> `size_t PreallocateBatches` - The number of batches to preallocate.  Default: `1`.  
-> `size_t DefaultAlignment` - The default alignment of allocations.  Default: `alignof(std::max_align_t)`.  
 
 ---
 
@@ -272,41 +270,22 @@ Available Response Policies:
 ---
 
 ### CascadingAllocator\<class, class\>
-A lazily-grown chain of **TemplateAllocator**s.  When an allocation is requested, the chain is searched for an allocator that can handle it.  If no allocator in the chain can provide the allocation, a new **TemplateAllocator** is constructed and added to the chain.  If a **NodeAllocator** is provided, it will be used to allocate and store the new **TemplateAllocator** objects.  If the type of **NodeAllocator** is void, new **TemplateAllocator** objects will be allocated and managed by the **TemplateAllocator** objects themselves.  
+A lazily-grown chain of **AllocatorTemplate**s.  When an allocation is requested, the chain is searched for an allocator that can handle it.  If no allocator in the chain can provide the allocation, a new **AllocatorTemplate** is constructed and added to the chain.  If a **NodeAllocator** is provided, it will be used to allocate and store the new **AllocatorTemplate** objects.  If the type of **NodeAllocator** is void, new **AllocatorTemplate** objects will be allocated and managed by the **AllocatorTemplate** objects themselves.  
   
 The primary advantages of providing a **NodeAllocator** are:  
  1. The chained allocators can all be located close to each other, which greatly improves cache coherency.
- 2. Restrictions on the **TemplateAllocator** are reduced:
-   * **TemplateAllocators** are not required to be move-constructible
-   * **TemplateAllocators** are not required to service both the desired allocation sizes and the node sizes
+ 2. Restrictions on the **AllocatorTemplate** are reduced:
+   * **AllocatorTemplates** are not required to be move-constructible
+   * **AllocatorTemplates** are not required to service both the desired allocation sizes and the node sizes
   
 The primary advantages of NOT providing a **NodeAllocator** are:  
  1. A simpler system; only one allocator has to be specified rather than two.  
  2. Lower potential memory overhead  
+ 
+Template Parameters:  
+> `class AllocatorTemplate` - The type of Allocator to cascade.  
+> `class NodeAllocator` - The type of allocator to use to construct. Default: `void`  
   
-The following examples will be improved when a couple more allocator types are available.
-  
-Usage Method #1 (with **NodeAllocator**):  
-```cpp
-using AllocatorTemplate = CorruptionGuardedAllocator<StackAllocator<1024>>;
-
-using NodeSize = CascadingAllocatorNodeSize<AllocatorTemplate>;
-using NodeAllocator = FreelistAllocator<NedAllocator, 8, 4, NodeSize::value>;
-
-using MyAllocator = CascadingAllocator<AllocatorTemplate, NodeAllocator>;
-
-MyAllocator allocator;
-allocator.Allocate(128);
-```
-  
-Usage Method #2 (without **NodeAllocator**):  
-```cpp
-using MyAllocator = CascadingAllocator<CorruptionGuardedAllocator<Heap<2048>>>;
-
-MyAllocator allocator;
-allocator.Allocate(128);
-```
-
 ---
 
 ### In Development
